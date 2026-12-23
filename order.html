@@ -82,7 +82,7 @@ textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:
   function addD(d,k){var t=new Date(d+"T00:00:00Z");t.setUTCDate(t.getUTCDate()+k);return t.toISOString().slice(0,10)}
   function dayN(d){return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(d+"T00:00:00Z").getUTCDay()]}
   function slots(){var n=nowMin(),d=today(),o=[];if(n>=450&&n<=855)o.push({v:"ASAP",l:"ASAP (ready in about 15 min)",m:n+15});
-    for(var k=0;k<3;k++){var dd=addD(d,k),st=k?465:Math.max(465,Math.ceil((n+15)/15)*15);for(var m=st;m<=870;m+=15)o.push({v:dd+"T"+pad(m/60|0)+":"+pad(m%60),l:(k===0?"Today ":k===1?"Tomorrow ":dayN(dd)+" ")+hm(m),m:m});}return o;}
+    var PZ=window.PAUSE_MIN||0;if(PZ>n)o=[];for(var k=0;k<3;k++){var dd=addD(d,k),st=k?465:Math.max(465,Math.ceil((Math.max(n,PZ)+15)/15)*15);for(var m=st;m<=870;m+=15)o.push({v:dd+"T"+pad(m/60|0)+":"+pad(m%60),l:(k===0?"Today ":k===1?"Tomorrow ":dayN(dd)+" ")+hm(m),m:m});}return o;}
   var SLOTS=PK?slots():[],SLOT=SLOTS[0]||null;
   var DEAL=null;if(PK&&window.scottsDeal)window.scottsDeal().then(function(d){DEAL=d;if(menu)render();}).catch(function(){});
   function dealOn(){if(!DEAL)return false;var wd=new Date(Date.now()+36e6).getUTCDay(),n=nowMin();if(/egg|bacon|brekky/i.test(DEAL.item_name||""))return wd>0&&wd<6&&n>=450&&n<630;return true;}
@@ -148,7 +148,7 @@ function tierOf(o){if(!o.price)return 0;if(/dine in/i.test(o.name))return 5;retu
   }
   $("#viewCart").onclick=openCart;
 
-  Promise.all([fetch(FN+"table-menu").then(function(r){return r.json()}),SCOTTS_SB.auth.getSession().then(function(r){return r.data.session}).catch(function(){return null})])
+  Promise.all([fetch(FN+"table-menu").then(function(r){return r.clone().json().then(function(j){if(j.pausedUntil){var t=new Date(j.pausedUntil);var bm=((t.getUTCHours()+10)%24)*60+t.getUTCMinutes();var td=new Date(t.getTime()+36e6).toISOString().slice(0,10);if(td===today()){window.PAUSE_MIN=bm;if(PK){SLOTS=slots();SLOT=SLOTS[0]||null;}}}return r;}).catch(function(){return r;})}).then(function(r){return r.json()}),SCOTTS_SB.auth.getSession().then(function(r){return r.data.session}).catch(function(){return null})])
     .then(async function(a){menu=a[0];user=a[1]&&a[1].user;if(user){try{var p=(await SCOTTS_SB.from("profiles").select("is_staff,points").eq("id",user.id).single()).data;if(p&&p.is_staff)open=true;if(p)PTS=p.points||0;}catch(e){}}if(!menu.sections||!menu.sections.length)throw 0;render();})
     .catch(function(){$("#main").innerHTML='<p class="msg err">Sorry, the menu didn\'t load. Please refresh, or order at the counter.</p>';});
 })();
